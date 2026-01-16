@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Field Trip Roster Builder</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+}
+
+body {
+font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+background: #f5f7fa;
+min-height: 100vh;
+padding: 2rem;
+color: #333;
+}
+
+.container {
+max-width: 1000px;
+margin: 0 auto;
+}
+
+h1 {
+text-align: center;
+color: #2c3e50;
+margin-bottom: 0.5rem;
+font-size: 1.8rem;
+}
+
+.subtitle {
+text-align: center;
+color: #7f8c8d;
+margin-bottom: 2rem;
+font-size: 0.95rem;
+}
+
+.upload-section {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 1.5rem;
+margin-bottom: 2rem;
+}
+
+.upload-box {
+background: white;
+border: 2px dashed #cbd5e1;
+border-radius: 12px;
+padding: 2rem;
+text-align: center;
+transition: all 0.2s ease;
+cursor: pointer;
+}
+
+.upload-box:hover {
+border-color: #3b82f6;
+background: #f8fafc;
+}
+
+.upload-box.has-file {
+border-color: #22c55e;
+border-style: solid;
+background: #f0fdf4;
+}
+
+.upload-box h3 {
+color: #475569;
+margin-bottom: 0.5rem;
+font-size: 1.1rem;
+}
+
+.upload-box p {
+color: #94a3b8;
+font-size: 0.85rem;
+margin-bottom: 1rem;
+}
+
+.upload-box input {
+display: none;
+}
+
+.upload-box .icon {
+font-size: 2.5rem;
+margin-bottom: 0.5rem;
+}
+
+.upload-box .file-name {
+color: #22c55e;
+font-weight: 500;
+font-size: 0.9rem;
+word-break: break-all;
+}
+
+.upload-box .record-count {
+color: #16a34a;
+font-size: 0.85rem;
+margin-top: 0.25rem;
+}
+
+.paste-divider {
+color: #94a3b8;
+font-size: 0.8rem;
+margin: 0.75rem 0 0.5rem;
+}
+
+.paste-btn {
+background: #f1f5f9;
+border: 1px solid #cbd5e1;
+color: #475569;
+padding: 0.5rem 1rem;
+border-radius: 6px;
+font-size: 0.85rem;
+cursor: pointer;
+transition: all 0.2s;
+}
+
+.paste-btn:hover {
+background: #e2e8f0;
+border-color: #94a3b8;
+}
+
+.modal-overlay {
+position: fixed;
+top: 0;
+left: 0;
+right: 0;
+bottom: 0;
+background: rgba(0,0,0,0.5);
+display: flex;
+align-items: center;
+justify-content: center;
+z-index: 1000;
+}
+
+.modal {
+background: white;
+border-radius: 12px;
+padding: 1.5rem;
+width: 90%;
+max-width: 600px;
+max-height: 80vh;
+display: flex;
+flex-direction: column;
+}
+
+.modal h3 {
+color: #2c3e50;
+margin-bottom: 0.5rem;
+}
+
+.modal-instructions {
+color: #64748b;
+font-size: 0.9rem;
+margin-bottom: 1rem;
+}
+
+.modal textarea {
+width: 100%;
+height: 250px;
+border: 2px solid #e2e8f0;
+border-radius: 8px;
+padding: 0.75rem;
+font-family: monospace;
+font-size: 0.85rem;
+resize: vertical;
+margin-bottom: 1rem;
+}
+
+.modal textarea:focus {
+outline: none;
+border-color: #3b82f6;
+}
+
+.modal-buttons {
+display: flex;
+gap: 0.75rem;
+justify-content: flex-end;
+}
+
+.btn-cancel {
+background: #f1f5f9;
+color: #475569;
+}
+
+.btn-cancel:hover {
+background: #e2e8f0;
+}
+
+.match-section {
+background: white;
+border-radius: 12px;
+padding: 1.5rem;
+margin-bottom: 1.5rem;
+box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.match-section h3 {
+color: #475569;
+margin-bottom: 1rem;
+font-size: 1rem;
+}
+
+.btn {
+background: #3b82f6;
+color: white;
+border: none;
+padding: 0.75rem 1.5rem;
+border-radius: 8px;
+font-size: 1rem;
+cursor: pointer;
+transition: background 0.2s;
+}
+
+.btn:hover {
+background: #2563eb;
+}
+
+.btn:disabled {
+background: #cbd5e1;
+cursor: not-allowed;
+}
+
+.btn-success {
+background: #22c55e;
+}
+
+.btn-success:hover {
+background: #16a34a;
+}
+
+.results {
+background: white;
+border-radius: 12px;
+padding: 1.5rem;
+box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.results h3 {
+color: #475569;
+margin-bottom: 1rem;
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
+
+.results-table {
+width: 100%;
+border-collapse: collapse;
+font-size: 0.9rem;
+}
+
+.results-table th {
+background: #f8fafc;
+padding: 0.75rem;
+text-align: left;
+font-weight: 600;
+color: #475569;
+border-bottom: 2px solid #e2e8f0;
+}
+
+.results-table td {
+padding: 0.75rem;
+border-bottom: 1px solid #f1f5f9;
+color: #334155;
+}
+
+.results-table tr:hover {
+background: #f8fafc;
+}
+
+.status-badge {
+display: inline-block;
+padding: 0.25rem 0.5rem;
+border-radius: 4px;
+font-size: 0.75rem;
+font-weight: 500;
+}
+
+.status-found {
+background: #dcfce7;
+color: #166534;
+}
+
+.status-missing {
+background: #fee2e2;
+color: #991b1b;
+}
+
+.summary {
+display: flex;
+gap: 1rem;
+margin-bottom: 1rem;
+}
+
+.summary-item {
+padding: 0.5rem 1rem;
+border-radius: 6px;
+font-size: 0.85rem;
+}
+
+.summary-found {
+background: #dcfce7;
+color: #166534;
+}
+
+.summary-missing {
+background: #fee2e2;
+color: #991b1b;
+}
+
+.hidden {
+display: none;
+}
+
+.privacy-notice {
+background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+border: 1px solid #6ee7b7;
+border-radius: 10px;
+padding: 1rem 1.25rem;
+margin-bottom: 1.5rem;
+font-size: 0.9rem;
+color: #065f46;
+display: flex;
+align-items: center;
+gap: 0.75rem;
+flex-wrap: wrap;
+}
+
+.privacy-notice .lock-icon {
+font-size: 1.3rem;
+}
+
+.privacy-notice strong {
+color: #047857;
+}
+
+.clear-btn {
+margin-left: auto;
+background: white;
+border: 1px solid #6ee7b7;
+color: #047857;
+padding: 0.4rem 0.8rem;
+border-radius: 6px;
+font-size: 0.8rem;
+cursor: pointer;
+transition: all 0.2s;
+}
+
+.clear-btn:hover {
+background: #047857;
+color: white;
+}
+
+.instructions {
+background: #fef3c7;
+border: 1px solid #fcd34d;
+border-radius: 8px;
+padding: 1rem;
+margin-bottom: 1.5rem;
+font-size: 0.85rem;
+color: #92400e;
+}
+
+.instructions strong {
+display: block;
+margin-bottom: 0.5rem;
+}
+
+.instructions code {
+background: #fef9c3;
+padding: 0.15rem 0.3rem;
+border-radius: 3px;
+font-size: 0.8rem;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Field Trip Roster Builder</h1>
+<p class="subtitle">Upload your master list, then your event roster to generate a spreadsheet</p>
+
+<div class="privacy-notice">
+<span class="lock-icon">🔒</span>
+<strong>Your data stays private</strong> — All processing happens right here in your browser. No student information is uploaded, stored, or sent anywhere. When you close this page, everything is gone.
+<button class="clear-btn" onclick="clearAllData()">Clear All Data</button>
+</div>
+
+<div class="instructions">
+<strong>Accepts Excel (.xlsx, .xls) or CSV files</strong><br>
+Master List needs columns: <code>StudentID</code>, <code>FirstName</code>, <code>LastName</code>, <code>EmergencyContact</code>, <code>EmergencyPhone</code>, <code>MedicalInfo</code><br>
+Event Roster just needs: <code>StudentID</code> (one per row)
+</div>
+
+<div class="upload-section">
+<div class="upload-box" id="masterUpload" onclick="document.getElementById('masterFile').click()">
+<div class="icon">📁</div>
+<h3>Master Student List</h3>
+<p>All students with their info</p>
+<input type="file" id="masterFile" accept=".csv,.xlsx,.xls" onchange="handleMasterUpload(event)">
+<div class="file-name" id="masterFileName"></div>
+<div class="record-count" id="masterCount"></div>
+<div class="paste-divider">— or —</div>
+<button class="paste-btn" onclick="event.stopPropagation(); openPasteModal('master')">📋 Paste from Google Sheets</button>
+</div>
+
+<div class="upload-box" id="rosterUpload" onclick="document.getElementById('rosterFile').click()">
+<div class="icon">📝</div>
+<h3>Event Roster</h3>
+<p>Student IDs for this trip/sport</p>
+<input type="file" id="rosterFile" accept=".csv,.xlsx,.xls" onchange="handleRosterUpload(event)">
+<div class="file-name" id="rosterFileName"></div>
+<div class="record-count" id="rosterCount"></div>
+<div class="paste-divider">— or —</div>
+<button class="paste-btn" onclick="event.stopPropagation(); openPasteModal('roster')">📋 Paste from Google Sheets</button>
+</div>
+</div>
+
+<!-- Paste Modal -->
+<div class="modal-overlay hidden" id="pasteModal" onclick="closePasteModal()">
+<div class="modal" onclick="event.stopPropagation()">
+<h3 id="modalTitle">Paste Data</h3>
+<p class="modal-instructions">Select your data in Google Sheets (including headers), copy it (Ctrl+C), and paste below:</p>
+<textarea id="pasteArea" placeholder="Paste here (Ctrl+V)..."></textarea>
+<div class="modal-buttons">
+<button class="btn" onclick="processPaste()">Use This Data</button>
+<button class="btn btn-cancel" onclick="closePasteModal()">Cancel</button>
+</div>
+</div>
+</div>
+
+<div class="match-section">
+<button class="btn" id="matchBtn" onclick="matchStudents()" disabled>Match Students</button>
+</div>
+
+<div class="results hidden" id="results">
+<h3>
+<span>Results</span>
+<button class="btn btn-success" onclick="downloadCSV()">⬇️ Download Excel File</button>
+</h3>
+
+<div class="summary" id="summary"></div>
+
+<table class="results-table">
+<thead>
+<tr>
+<th>Status</th>
+<th>Student ID</th>
+<th>Name</th>
+<th>Emergency Contact</th>
+<th>Phone</th>
+<th>Medical Info</th>
+</tr>
+</thead>
+<tbody id="resultsBody"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+let masterData = [];
+let rosterData = [];
+let matchedResults = [];
+let currentPasteTarget = null;
+
+function openPasteModal(target) {
+currentPasteTarget = target;
+document.getElementById('pasteModal').classList.remove('hidden');
+document.getElementById('pasteArea').value = '';
+document.getElementById('pasteArea').focus();
+document.getElementById('modalTitle').textContent =
+target === 'master' ? 'Paste Master Student List' : 'Paste Event Roster';
+}
+
+function closePasteModal() {
+document.getElementById('pasteModal').classList.add('hidden');
+currentPasteTarget = null;
+}
+
+function parsePastedData(text) {
+const lines = text.trim().split('\n');
+if (lines.length < 2) return [];
+
+// Google Sheets uses tabs between columns
+const headers = lines[0].split('\t').map(h => h.trim());
+const data = [];
+
+for (let i = 1; i < lines.length; i++) {
+const values = lines[i].split('\t').map(v => v.trim());
+if (values.length === headers.length) {
+const row = {};
+headers.forEach((header, index) => {
+row[header] = values[index];
+});
+data.push(row);
+}
+}
+return data;
+}
+
+function processPaste() {
+const text = document.getElementById('pasteArea').value;
+const data = parsePastedData(text);
+
+if (data.length === 0) {
+alert('No data found. Make sure you copied the headers and at least one row of data.');
+return;
+}
+
+if (currentPasteTarget === 'master') {
+masterData = data;
+document.getElementById('masterUpload').classList.add('has-file');
+document.getElementById('masterFileName').textContent = 'Pasted from clipboard';
+document.getElementById('masterCount').textContent = `${masterData.length} students loaded`;
+} else {
+rosterData = data;
+document.getElementById('rosterUpload').classList.add('has-file');
+document.getElementById('rosterFileName').textContent = 'Pasted from clipboard';
+document.getElementById('rosterCount').textContent = `${rosterData.length} students on roster`;
+}
+
+closePasteModal();
+checkReady();
+}
+
+function parseFile(file) {
+return new Promise((resolve, reject) => {
+const reader = new FileReader();
+const isExcel = file.name.endsWith('.xlsx') || file.name.endsWith('.xls');
+
+reader.onload = function(e) {
+try {
+let data;
+if (isExcel) {
+const workbook = XLSX.read(e.target.result, { type: 'array' });
+const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+data = XLSX.utils.sheet_to_json(firstSheet);
+} else {
+data = parseCSV(e.target.result);
+}
+resolve(data);
+} catch (err) {
+reject(err);
+}
+};
+
+reader.onerror = reject;
+
+if (isExcel) {
+reader.readAsArrayBuffer(file);
+} else {
+reader.readAsText(file);
+}
+});
+}
+
+function parseCSV(text) {
+const lines = text.trim().split('\n');
+const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+const data = [];
+
+for (let i = 1; i < lines.length; i++) {
+const values = parseCSVLine(lines[i]);
+if (values.length === headers.length) {
+const row = {};
+headers.forEach((header, index) => {
+row[header] = values[index];
+});
+data.push(row);
+}
+}
+return data;
+}
+
+function parseCSVLine(line) {
+const values = [];
+let current = '';
+let inQuotes = false;
+
+for (let i = 0; i < line.length; i++) {
+const char = line[i];
+if (char === '"') {
+inQuotes = !inQuotes;
+} else if (char === ',' && !inQuotes) {
+values.push(current.trim());
+current = '';
+} else {
+current += char;
+}
+}
+values.push(current.trim());
+return values;
+}
+
+async function handleMasterUpload(event) {
+const file = event.target.files[0];
+if (!file) return;
+
+try {
+masterData = await parseFile(file);
+document.getElementById('masterUpload').classList.add('has-file');
+document.getElementById('masterFileName').textContent = file.name;
+document.getElementById('masterCount').textContent = `${masterData.length} students loaded`;
+checkReady();
+} catch (err) {
+alert('Error reading file: ' + err.message);
+}
+}
+
+async function handleRosterUpload(event) {
+const file = event.target.files[0];
+if (!file) return;
+
+try {
+rosterData = await parseFile(file);
+document.getElementById('rosterUpload').classList.add('has-file');
+document.getElementById('rosterFileName').textContent = file.name;
+document.getElementById('rosterCount').textContent = `${rosterData.length} students on roster`;
+checkReady();
+} catch (err) {
+alert('Error reading file: ' + err.message);
+}
+}
+
+function checkReady() {
+document.getElementById('matchBtn').disabled = !(masterData.length > 0 && rosterData.length > 0);
+}
+
+function matchStudents() {
+matchedResults = [];
+let found = 0;
+let missing = 0;
+
+rosterData.forEach(rosterRow => {
+const studentId = rosterRow.StudentID || rosterRow.studentid || rosterRow.ID || Object.values(rosterRow)[0];
+
+const match = masterData.find(m => {
+const masterId = m.StudentID || m.studentid || m.ID || Object.values(m)[0];
+return masterId.toString().trim() === studentId.toString().trim();
+});
+
+if (match) {
+found++;
+matchedResults.push({
+status: 'found',
+studentId: studentId,
+firstName: match.FirstName || match.firstname || '',
+lastName: match.LastName || match.lastname || '',
+emergencyContact: match.EmergencyContact || match.emergencycontact || '',
+emergencyPhone: match.EmergencyPhone || match.emergencyphone || '',
+medicalInfo: match.MedicalInfo || match.medicalinfo || ''
+});
+} else {
+missing++;
+matchedResults.push({
+status: 'missing',
+studentId: studentId,
+firstName: '',
+lastName: '',
+emergencyContact: '',
+emergencyPhone: '',
+medicalInfo: ''
+});
+}
+});
+
+renderResults(found, missing);
+}
+
+function renderResults(found, missing) {
+document.getElementById('results').classList.remove('hidden');
+
+document.getElementById('summary').innerHTML = `
+<div class="summary-item summary-found">✓ ${found} students found</div>
+${missing > 0 ? `<div class="summary-item summary-missing">✗ ${missing} not in master list</div>` : ''}
+`;
+
+const tbody = document.getElementById('resultsBody');
+tbody.innerHTML = matchedResults.map(r => `
+<tr>
+<td><span class="status-badge status-${r.status}">${r.status === 'found' ? '✓ Found' : '✗ Missing'}</span></td>
+<td>${r.studentId}</td>
+<td>${r.firstName} ${r.lastName}</td>
+<td>${r.emergencyContact}</td>
+<td>${r.emergencyPhone}</td>
+<td>${r.medicalInfo}</td>
+</tr>
+`).join('');
+}
+
+function downloadCSV() {
+const foundResults = matchedResults.filter(r => r.status === 'found');
+
+// Prepare data for Excel
+const excelData = foundResults.map(r => ({
+'Student ID': r.studentId,
+'First Name': r.firstName,
+'Last Name': r.lastName,
+'Emergency Contact': r.emergencyContact,
+'Emergency Phone': r.emergencyPhone,
+'Medical Info': r.medicalInfo
+}));
+
+// Create workbook and worksheet
+const ws = XLSX.utils.json_to_sheet(excelData);
+const wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, ws, 'Roster');
+
+// Auto-size columns
+const colWidths = [
+{ wch: 12 }, // Student ID
+{ wch: 15 }, // First Name
+{ wch: 15 }, // Last Name
+{ wch: 20 }, // Emergency Contact
+{ wch: 15 }, // Emergency Phone
+{ wch: 30 } // Medical Info
+];
+ws['!cols'] = colWidths;
+
+// Download
+XLSX.writeFile(wb, `roster_${new Date().toISOString().split('T')[0]}.xlsx`);
+}
+
+function clearAllData() {
+// Clear all data from memory
+masterData = [];
+rosterData = [];
+matchedResults = [];
+
+// Reset file inputs
+document.getElementById('masterFile').value = '';
+document.getElementById('rosterFile').value = '';
+
+// Reset upload boxes
+document.getElementById('masterUpload').classList.remove('has-file');
+document.getElementById('masterFileName').textContent = '';
+document.getElementById('masterCount').textContent = '';
+
+document.getElementById('rosterUpload').classList.remove('has-file');
+document.getElementById('rosterFileName').textContent = '';
+document.getElementById('rosterCount').textContent = '';
+
+// Hide results
+document.getElementById('results').classList.add('hidden');
+document.getElementById('resultsBody').innerHTML = '';
+document.getElementById('summary').innerHTML = '';
+
+// Disable match button
+document.getElementById('matchBtn').disabled = true;
+
+// Brief visual confirmation
+const notice = document.querySelector('.privacy-notice');
+const originalBg = notice.style.background;
+notice.style.background = 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)';
+notice.style.borderColor = '#fbbf24';
+setTimeout(() => {
+notice.style.background = '';
+notice.style.borderColor = '';
+}, 500);
+}
+</script>
+
+</body>
+</html>
